@@ -23,6 +23,11 @@ import kotlin.system.measureTimeMillis
  * Predictors are cached per model path because parsing a Paddle Lite model from disk is a
  * per-run fixed cost. `PaddlePredictor` is not thread safe, so callers must serialize
  * [run] — see [InferenceGate].
+ *
+ * The engine itself is process-scoped (see [VisionRuntime]) and the cache is never cleared: the
+ * shipped runtime exposes no public release (only a protected `clear()` and `finalize()`), so
+ * predictors live as long as the process. That is deliberate — parsing is a fixed cost and the
+ * resident native memory is bounded to one instance per model.
  */
 class PaddleLiteEngine {
     private val predictorsByPath = mutableMapOf<String, PaddlePredictor>()
@@ -54,10 +59,7 @@ class PaddleLiteEngine {
         val elapsedMillis = measureTimeMillis {
             predictor.setInput(input, contract.inputWidth, contract.inputHeight)
             if (!predictor.run()) {
-                throw VisionInferenceException(
-                    VisionErrorCode.INFERENCE_FAILED,
-                    UiText(R.string.error_inference_failed),
-                )
+                throw inferenceFailure(R.string.error_inference_failed)
             }
         }
         val firstTensor = predictor.getOutput(0)
@@ -102,10 +104,7 @@ class PaddleLiteEngine {
         var elapsedMillis = measureTimeMillis {
             detector.setInput(detectorInput, detectorSize.width, detectorSize.height)
             if (!detector.run()) {
-                throw VisionInferenceException(
-                    VisionErrorCode.INFERENCE_FAILED,
-                    UiText(R.string.error_ocr_detection_failed),
-                )
+                throw inferenceFailure(R.string.error_ocr_detection_failed)
             }
             val output = detector.getOutput(0)
             detectorOutput = output.floatDataOrThrow()
@@ -153,10 +152,7 @@ class PaddleLiteEngine {
             val elapsedMillis = measureTimeMillis {
                 predictor.setInput(input, inputWidth, OCR_RECOGNITION_HEIGHT)
                 if (!predictor.run()) {
-                    throw VisionInferenceException(
-                        VisionErrorCode.INFERENCE_FAILED,
-                        UiText(R.string.error_ocr_recognition_failed),
-                    )
+                    throw inferenceFailure(R.string.error_ocr_recognition_failed)
                 }
                 val output = predictor.getOutput(0)
                 values = output.floatDataOrThrow()
@@ -563,6 +559,14 @@ internal fun decodeOcrRecognition(
     if (text.isBlank() || acceptedCount == 0) return null
     return OcrTextBlock(text.toString(), confidenceSum / acceptedCount, boundingBox)
 }
+
+/**
+ * Builds a localized inference failure. Kept in one place so the three run-time call sites do not
+ * repeat the code/message pair — and so each `throw` inside an inline lambda stays a single line,
+ * which lint's `SuspiciousIndentation` check otherwise misreads as a new statement.
+ */
+private fun inferenceFailure(messageRes: Int): VisionInferenceException =
+    VisionInferenceException(VisionErrorCode.INFERENCE_FAILED, UiText(messageRes))
 
 private fun com.baidu.paddle.lite.Tensor.floatDataOrThrow(): FloatArray = getFloatData()
     ?: throw VisionInferenceException(

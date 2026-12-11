@@ -31,6 +31,11 @@ class InferenceGate {
     suspend fun <T> runExclusive(block: suspend () -> T): T = mutex.withLock { block() }
 }
 
+/**
+ * Orchestrates one run. The production composition root is [VisionRuntime.inferenceUseCase], which
+ * shares one gate, engine and model store across the process; the defaults below stay per-instance
+ * so tests can build an isolated pipeline.
+ */
 class LocalVisionInferenceUseCase(
     context: Context,
     private val imageDecoder: ImageDecoder = ImageDecoder(context),

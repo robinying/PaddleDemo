@@ -99,12 +99,16 @@ class VisionViewModel(
     }
 
     companion object {
+        /**
+         * Wires the ViewModel onto the process-scoped runtime, so a replacement Activity queues
+         * behind an inference this one could not cancel instead of racing it with its own gate.
+         */
         fun factory(context: Context): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 require(modelClass.isAssignableFrom(VisionViewModel::class.java))
                 return VisionViewModel(
-                    inferenceUseCase = LocalVisionInferenceUseCase(context.applicationContext),
+                    inferenceUseCase = VisionRuntime.inferenceUseCase(context),
                 ) as T
             }
         }

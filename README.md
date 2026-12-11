@@ -15,7 +15,7 @@
 - **结果框覆盖层**：推理完成后在原图上绘制边界框。目标检测在框上标注本地化类别与置信度，人脸只标注序号（不含身份信息），OCR 只画框（文本已在结果面板列出）。框按原图完整比例定位，因此预览使用 `ContentScale.Fit` 而非 `Crop` —— 裁剪会切掉被分析画面的一部分，使区域外的检测框无法绘制而结果面板仍在计数。
 - **自适应 Compose 界面**：分析模式与语言选择有明确选中态，内容自动避开状态栏和系统导航栏；浅色 / 深色配色均由 `ui/theme` 的设计令牌驱动。
 - **MVVM + UDF**：Compose UI 通过 `VisionIntent` 驱动 `VisionViewModel`，由 `StateFlow<VisionUiState>` 渲染；推理请求具有唯一标识，切换任务、语言或图片会取消并失效旧请求，避免过期结果覆盖当前状态。
-- **单次推理串行化**：协程取消无法中断已进入 JNI 的 Paddle Lite 计算，因此原生推理经 `InferenceGate` 串行化，新请求排队等待旧请求真正返回，避免两套模型与位图同时驻留内存。
+- **单次推理串行化**：协程取消无法中断已进入 JNI 的 Paddle Lite 计算，因此原生推理经 `InferenceGate` 串行化，新请求排队等待旧请求真正返回，避免两套模型与位图同时驻留内存。串行化由 `VisionRuntime` 持有的进程级 gate 与 engine 保证：退出 Activity 后重新进入时，新请求仍排在未完成的 JNI 计算之后。
 - **可本地化的失败提示**：`VisionInferenceException` 携带资源 ID 而非中文文案，界面按当前语言渲染，任何情况下都不会显示内部枚举名。
 
 ## 架构
@@ -41,6 +41,7 @@ VisionViewModel
 | `VisionViewModel.kt` | 状态唯一所有者；取消失效推理请求；处理用户 Intent、推理生命周期与一次性 Effect。 |
 | `VisionUiState.kt` | `VisionUiState`、`UiText`、`VisionIntent`、`VisionEffect`、纯 `VisionUiReducer` 与类别标签映射。 |
 | `VisionInferenceUseCase.kt` | 编排图片解码、模型准备、Paddle 推理与 Bitmap 释放；`InferenceGate` 串行化原生推理。 |
+| `VisionRuntime.kt` | 进程级运行时：进程内唯一的 `InferenceGate`、`PaddleLiteEngine` 与 `ModelStore`，保证跨 ViewModel 的串行化，并让模型只解析、校验一次。 |
 | `ImageDecoder.kt` | Content URI 解码、图片尺寸限制和分类解码错误；`decodePreview` 与推理共用同一尺寸策略。 |
 | `ModelStore.kt` | 将模型从 assets 原子复制到 app 私有目录，按任务惰性做 SHA-256 校验并在进程内缓存校验结果。 |
 | `PaddleLiteEngine.kt` | OCR、SSD 目标检测及人脸检测模型推理和后处理；按模型路径缓存 Predictor。 |
@@ -169,6 +170,8 @@ adb shell monkey -p com.robinying.paddlevision 1
 ## 性能口径
 
 结果面板展示的「端到端耗时」由 `LocalVisionInferenceUseCase` 测量，覆盖图片解码、模型准备与校验、预处理、推理和后处理全链路。`VisionInferenceResult.inferenceMillis` 另行保留模型 `run()` 自身的耗时，仅供诊断与断言使用（`elapsedMillis >= inferenceMillis`），不单独展示。
+
+模型与已解析的 predictor 由 `VisionRuntime` 单例持有，在进程生命周期内常驻：退出 Activity 不会释放，进程结束后随进程回收。这样避免每次重新进入都重新解析 26 MB 级模型，代价是这部分原生内存不会被主动归还。
 
 ## 当前限制
 

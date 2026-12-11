@@ -8,6 +8,7 @@ import java.io.FileInputStream
 import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +16,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ModelStoreInstrumentedTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun theRuntimeStoreIsSharedAcrossCallers() {
+        assertSame(
+            "Concurrent installs must target one store, not one per ViewModel",
+            VisionRuntime.modelStore(context),
+            VisionRuntime.modelStore(context),
+        )
+    }
 
     @Test
     fun prepareReinstallsAHashMismatchedPrivateModelCopy() {
