@@ -30,7 +30,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     kotlinOptions { jvmTarget = "11" }
-    buildFeatures { compose = true; buildConfig = true }
+    // The ViewModel logs failure causes; without this, android.util.Log is a throwing stub in JVM
+    // unit tests and every failure-path test would abort on the log call.
+    testOptions { unitTests.isReturnDefaultValues = true }
+    buildFeatures { compose = true }
     packaging { jniLibs { useLegacyPackaging = false } }
     lint {
         // Explicit so the CI gate keeps failing on any issue that is not a registered

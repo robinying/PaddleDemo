@@ -198,25 +198,20 @@ class PaddleLiteEngine {
             PaddlePredictor.createPaddlePredictor(config)
                 ?: throw VisionInferenceException(
                     VisionErrorCode.MODEL_INITIALIZATION_FAILED,
-                    UiText(R.string.error_model_load_failed, listOf(UiText(R.string.error_unknown))),
+                    UiText(R.string.error_model_load_failed),
                 )
         } catch (exception: VisionInferenceException) {
             throw exception
         } catch (exception: Exception) {
             throw VisionInferenceException(
                 VisionErrorCode.MODEL_INITIALIZATION_FAILED,
-                UiText(
-                    R.string.error_model_load_failed,
-                    listOf(exception.message ?: UiText(R.string.error_unknown)),
-                ),
+                UiText(R.string.error_model_load_failed),
                 exception,
             )
         }
     }
 
     private companion object {
-        const val OCR_RECOGNITION_HEIGHT = 32
-        const val MAX_OCR_REGIONS = 20
         val OCR_MEAN = floatArrayOf(0.5f, 0.5f, 0.5f)
         val OCR_STANDARD_DEVIATION = floatArrayOf(0.5f, 0.5f, 0.5f)
     }
@@ -317,7 +312,11 @@ private fun PaddlePredictor.setInput(values: FloatArray, width: Int, height: Int
     }
 }
 
-internal fun decodeFaceCandidates(scores: FloatArray, boxes: FloatArray, sourceSize: ImageSize): List<DetectionCandidate> {
+internal fun decodeFaceCandidates(
+    scores: FloatArray,
+    boxes: FloatArray,
+    sourceSize: ImageSize,
+): List<DetectionCandidate> {
     if (scores.size % 2 != 0 || boxes.size != scores.size * 2) {
         throw VisionInferenceException(
             VisionErrorCode.INFERENCE_FAILED,
@@ -326,7 +325,7 @@ internal fun decodeFaceCandidates(scores: FloatArray, boxes: FloatArray, sourceS
     }
     return scores.indices.step(2).mapNotNull { scoreIndex ->
         val confidence = scores[scoreIndex + 1]
-        if (!confidence.isFinite() || confidence < 0.5f) return@mapNotNull null
+        if (!confidence.isFinite() || confidence < DETECTION_CONFIDENCE_THRESHOLD) return@mapNotNull null
         val boxIndex = scoreIndex * 2
         val box = VisionGeometry.normalizedToPixels(
             NormalizedBox(boxes[boxIndex], boxes[boxIndex + 1], boxes[boxIndex + 2], boxes[boxIndex + 3]), sourceSize,
@@ -338,7 +337,7 @@ internal fun decodeFaceCandidates(scores: FloatArray, boxes: FloatArray, sourceS
 internal fun FloatArray.asListOfDetectionCandidates(sourceSize: ImageSize): List<DetectionCandidate> =
     indices.step(6).mapNotNull { index ->
         val confidence = this[index + 1]
-        if (!confidence.isFinite() || confidence < 0.5f) return@mapNotNull null
+        if (!confidence.isFinite() || confidence < DETECTION_CONFIDENCE_THRESHOLD) return@mapNotNull null
         val box = VisionGeometry.normalizedToPixels(
             NormalizedBox(this[index + 2], this[index + 3], this[index + 4], this[index + 5]), sourceSize,
         )
@@ -349,17 +348,19 @@ internal fun List<DetectionCandidate>.nonMaximumSuppression(): List<DetectionCan
     val result = mutableListOf<DetectionCandidate>()
     groupBy { it.categoryId }.forEach { (_, candidates) ->
         result += VisionGeometry.nonMaximumSuppression(
-            candidates.map { it.boundingBox }, candidates.map { it.confidence }, 0.45f,
+            candidates.map { it.boundingBox }, candidates.map { it.confidence }, NMS_IOU_THRESHOLD,
         ).map(candidates::get)
     }
     return result.sortedByDescending { it.confidence }
 }
 
 internal fun calculateOcrDetectorSize(width: Int, height: Int): ImageSize {
-    val scale = min(1f, 960f / max(width, height))
+    val scale = min(1f, OCR_DETECTOR_MAX_SIDE / max(width, height))
+    val widthSteps = ceil(width * scale / OCR_DETECTOR_SIZE_STEP)
+    val heightSteps = ceil(height * scale / OCR_DETECTOR_SIZE_STEP)
     return ImageSize(
-        width = max(32, (ceil(width * scale / 32f) * 32).toInt()),
-        height = max(32, (ceil(height * scale / 32f) * 32).toInt()),
+        width = max(OCR_DETECTOR_SIZE_STEP, (widthSteps * OCR_DETECTOR_SIZE_STEP).toInt()),
+        height = max(OCR_DETECTOR_SIZE_STEP, (heightSteps * OCR_DETECTOR_SIZE_STEP).toInt()),
     )
 }
 
@@ -368,12 +369,19 @@ internal fun extractOcrRegions(
     mapWidth: Int,
     mapHeight: Int,
     sourceSize: ImageSize,
-    threshold: Float = 0.3f,
-    maxRegions: Int = 20,
+    threshold: Float = OCR_DETECTION_THRESHOLD,
+    maxRegions: Int = MAX_OCR_REGIONS,
 ): List<PixelBox> {
     val minimumComponentPixels = 2
     val minimumRegionSize = 4f
-    if (mapWidth <= 0 || mapHeight <= 0 || maxRegions < 0 || values.size < mapWidth * mapHeight) {
+    // Bound the sides before multiplying: an Int product of two corrupt model dimensions can
+    // overflow, and the resulting allocation (BooleanArray/IntArray) either throws or, for an
+    // OutOfMemoryError, bypasses every catch (Exception) and kills the process.
+    if (mapWidth !in 1..MAX_OCR_MAP_SIDE ||
+        mapHeight !in 1..MAX_OCR_MAP_SIDE ||
+        maxRegions < 0 ||
+        values.size < mapWidth.toLong() * mapHeight
+    ) {
         throw VisionInferenceException(
             VisionErrorCode.INFERENCE_FAILED,
             UiText(R.string.error_ocr_detection_output_invalid),
@@ -469,12 +477,32 @@ private fun Bitmap.crop(region: PixelBox): Bitmap {
 
 internal fun calculateRecognitionWidth(width: Int, height: Int): Int {
     if (height <= 0) return MIN_RECOGNITION_WIDTH
-    val proportionalWidth = (width.toFloat() / height * 32f).toInt().coerceAtLeast(MIN_RECOGNITION_WIDTH)
+    val proportionalWidth = (width.toFloat() / height * OCR_RECOGNITION_HEIGHT)
+        .toInt()
+        .coerceAtLeast(MIN_RECOGNITION_WIDTH)
     return proportionalWidth.coerceAtMost(MAX_RECOGNITION_WIDTH)
 }
 
+private const val OCR_RECOGNITION_HEIGHT = 32
 private const val MIN_RECOGNITION_WIDTH = 32
 private const val MAX_RECOGNITION_WIDTH = 320
+
+/** Upper bound on OCR regions captured per run, shared by extraction and recognition. */
+private const val MAX_OCR_REGIONS = 20
+private const val OCR_DETECTOR_MAX_SIDE = 960f
+private const val OCR_DETECTOR_SIZE_STEP = 32
+
+/** Detection map scores at or above this value are foreground pixels. */
+private const val OCR_DETECTION_THRESHOLD = 0.3f
+
+/** Minimum confidence for a detector candidate to be kept. */
+private const val DETECTION_CONFIDENCE_THRESHOLD = 0.5f
+
+/** IoU above which two same-class boxes are treated as duplicates. */
+private const val NMS_IOU_THRESHOLD = 0.45f
+
+/** Longest side accepted for an OCR probability map; keeps width * height inside Int. */
+private const val MAX_OCR_MAP_SIDE = 2048
 
 private fun Bitmap.toNchw(width: Int, height: Int, mean: FloatArray, standardDeviation: FloatArray): FloatArray {
     val scaled = if (this.width == width && this.height == height) this else scale(width, height)

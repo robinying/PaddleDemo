@@ -10,3 +10,4 @@ b0577813cc04992f83365282dbf2325e421249c0acae113d346ae07904d1fc46  app/src/main/a
 d785a3e4dceee7de16a3c411998209a68c04cdbfb266114fff92a3cbcbd12571  app/src/main/assets/models/ocr/ch_ppocr_mobile_v2.0_rec_slim_opt.nb
 38815e321b404e8363aba1c0a5a86649eed45ce31007740039dddb780ea1d653  app/src/main/jniLibs/arm64-v8a/libc++_shared.so
 abbb0833b1021b82571cea1f7419895bd30c08709dbe00b97fc8e1f9b66648ab  app/src/main/jniLibs/arm64-v8a/libpaddle_lite_jni.so
+96b4872461fba1a6d7b717a2f3724f3bf340679ec026393d0f026d0c97382f83  app/src/main/paddle/java/PaddlePredictor.jar

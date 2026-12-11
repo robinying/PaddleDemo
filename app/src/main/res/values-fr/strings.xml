@@ -70,17 +70,17 @@
         <item quantity="many">%1$d visages en %2$d ms</item>
     </plurals>
 
-    <string name="error_unknown">erreur inconnue</string>
     <string name="error_code_asset_missing">Ressources du modèle manquantes. Réinstallez l’application.</string>
     <string name="error_code_model_initialization_failed">Le modèle n’a pas pu être initialisé. Réessayez ou réinstallez l’application.</string>
     <string name="error_code_image_decode_failed">L’image sélectionnée n’a pas pu être lue. Choisissez-la à nouveau.</string>
     <string name="error_code_unsupported_task">Cette tâche n’est pas prise en charge.</string>
     <string name="error_code_inference_failed">Le modèle n’a pas pu s’exécuter. Réessayez.</string>
+    <string name="error_out_of_memory">Mémoire insuffisante pour traiter cette image. Essayez avec une image plus petite.</string>
     <string name="error_asset_integrity_failed">Échec de la vérification d’intégrité des ressources du modèle</string>
     <string name="error_asset_install_failed">Le fichier du modèle n’a pas pu être installé</string>
-    <string name="error_asset_install_incomplete">Les ressources du modèle sont incomplètes : %1$s</string>
+    <string name="error_asset_install_incomplete">Les ressources du modèle sont incomplètes. Réinstallez l’application.</string>
     <string name="error_model_file_missing">Le fichier du modèle n’est pas installé : %1$s</string>
-    <string name="error_model_load_failed">Le modèle n’a pas pu être chargé : %1$s</string>
+    <string name="error_model_load_failed">Le modèle n’a pas pu être chargé. Réessayez ou réinstallez l’application.</string>
     <string name="error_model_input_failed">L’entrée du modèle n’a pas pu être écrite</string>
     <string name="error_model_output_missing">Le modèle n’a renvoyé aucune sortie flottante</string>
     <string name="error_object_output_contract">La sortie du modèle ne respecte pas le contrat de détection : %1$s</string>

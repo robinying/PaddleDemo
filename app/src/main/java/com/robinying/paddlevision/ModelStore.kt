@@ -83,10 +83,7 @@ class ModelStore(context: Context) {
             temporary.delete()
             throw VisionInferenceException(
                 VisionErrorCode.ASSET_MISSING,
-                UiText(
-                    R.string.error_asset_install_incomplete,
-                    listOf(exception.message ?: UiText(R.string.error_unknown)),
-                ),
+                UiText(R.string.error_asset_install_incomplete),
                 exception,
             )
         }

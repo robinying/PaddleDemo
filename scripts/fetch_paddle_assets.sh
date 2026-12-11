@@ -58,7 +58,7 @@ write_hash_manifest() {
             printf '# Validate from the repository root with: shasum -a 256 -c third_party/paddle-assets.sha256\n'
             while IFS= read -r -d '' path; do
                 shasum -a 256 "${path}" | sed "s#  ${ROOT_DIR}/#  #"
-            done < <(find "${JNICALL_DIR}" "${ASSET_DIR}" "${TEST_ASSET_DIR}" -type f -print0 | sort -z)
+            done < <(find "${JNICALL_DIR}" "${PADDLE_DIR}" "${ASSET_DIR}" "${TEST_ASSET_DIR}" -type f -print0 | sort -z)
         } > "${HASH_MANIFEST}"
     )
 }
@@ -104,6 +104,11 @@ require_file "${PADDLE_DIR}/java/libs/arm64-v8a/libc++_shared.so"
 rm -f "${JNICALL_DIR}/libpaddle_light_api_shared.so" "${JNICALL_DIR}/libc++_shared.so"
 cp "${PADDLE_DIR}/java/libs/arm64-v8a/libpaddle_lite_jni.so" "${JNICALL_DIR}/"
 cp "${PADDLE_DIR}/java/libs/arm64-v8a/libc++_shared.so" "${JNICALL_DIR}/"
+
+# Only PaddlePredictor.jar is consumed from the Java package: the C++ headers are never included
+# by app/src/main/cpp/CMakeLists.txt and the per-ABI libraries have just been copied into jniLibs
+# for the only shipped ABI. Dropping the rest keeps ~20 MB of dead binary files out of the repo.
+rm -rf "${PADDLE_DIR}/cxx" "${PADDLE_DIR}/java/libs"
 
 rm -rf "${ASSET_DIR}/models" "${ASSET_DIR}/dictionaries" "${TEST_ASSET_DIR}/samples"
 mkdir -p "${ASSET_DIR}/models/ocr" "${ASSET_DIR}/models/object" "${ASSET_DIR}/models/face" "${ASSET_DIR}/dictionaries" "${TEST_ASSET_DIR}/samples"

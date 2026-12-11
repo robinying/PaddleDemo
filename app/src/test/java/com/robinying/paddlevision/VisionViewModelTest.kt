@@ -170,7 +170,11 @@ class VisionViewModelTest {
 
         assertNull(viewModel.uiState.value.result)
         assertFalse(viewModel.uiState.value.isRunning)
-        assertEquals(UiText(R.string.message_no_image_selected), viewModel.uiState.value.message)
+        assertEquals(
+            "The staged image survives a cancelled re-pick, so its message must stay truthful",
+            UiText(R.string.message_image_selected),
+            viewModel.uiState.value.message,
+        )
     }
 }
 

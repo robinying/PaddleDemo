@@ -67,7 +67,10 @@ object VisionUiReducer {
             imageUri = null,
             isRunning = false,
             result = null,
-            message = UiText(if (intent.task == VisionTask.FACE) R.string.message_face_privacy else R.string.message_task_selected),
+            message = UiText(
+                if (intent.task == VisionTask.FACE) R.string.message_face_privacy
+                else R.string.message_task_selected,
+            ),
         )
         is VisionIntent.SelectOcrLanguage -> state.copy(
             ocrLanguage = intent.language,
@@ -76,9 +79,18 @@ object VisionUiReducer {
             result = null,
             message = UiText(R.string.message_language_selected),
         )
+        // Intercepted by VisionViewModel before it reaches the reducer; kept for exhaustiveness.
         VisionIntent.PickImageClicked -> state
         is VisionIntent.ImageSelected -> if (intent.uri == null) {
-            state.copy(isRunning = false, message = UiText(R.string.message_no_image_selected))
+            // A cancelled re-pick keeps the staged image, so the message must not claim nothing is
+            // selected; only a first-pick cancellation really leaves the workspace empty.
+            state.copy(
+                isRunning = false,
+                message = UiText(
+                    if (state.imageUri == null) R.string.message_no_image_selected
+                    else R.string.message_image_selected,
+                ),
+            )
         } else {
             state.copy(
                 imageUri = intent.uri,

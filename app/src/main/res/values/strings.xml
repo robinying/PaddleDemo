@@ -64,17 +64,17 @@
         <item quantity="other">检测到 %1$d 张人脸，耗时 %2$d ms</item>
     </plurals>
 
-    <string name="error_unknown">未知错误</string>
     <string name="error_code_asset_missing">模型资源缺失，请重新安装应用</string>
     <string name="error_code_model_initialization_failed">模型初始化失败，请重试或重新安装应用</string>
     <string name="error_code_image_decode_failed">无法读取所选图片，请重新选择图片</string>
     <string name="error_code_unsupported_task">当前任务不受支持</string>
     <string name="error_code_inference_failed">模型推理失败，请重试</string>
+    <string name="error_out_of_memory">内存不足，无法处理这张图片，请选择较小的图片后重试</string>
     <string name="error_asset_integrity_failed">模型资源完整性校验失败</string>
     <string name="error_asset_install_failed">无法安装模型文件</string>
-    <string name="error_asset_install_incomplete">模型资源未完整安装：%1$s</string>
+    <string name="error_asset_install_incomplete">模型资源未完整安装，请重新安装应用</string>
     <string name="error_model_file_missing">模型文件未安装：%1$s</string>
-    <string name="error_model_load_failed">模型加载失败：%1$s</string>
+    <string name="error_model_load_failed">模型加载失败，请重试或重新安装应用</string>
     <string name="error_model_input_failed">无法写入模型输入</string>
     <string name="error_model_output_missing">模型未返回浮点输出</string>
     <string name="error_object_output_contract">模型输出格式不符合检测结果契约：%1$s</string>

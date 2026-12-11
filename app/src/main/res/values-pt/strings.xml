@@ -70,17 +70,17 @@
         <item quantity="many">%1$d rostos em %2$d ms</item>
     </plurals>
 
-    <string name="error_unknown">erro desconhecido</string>
     <string name="error_code_asset_missing">Faltam recursos do modelo. Reinstale a aplicação.</string>
     <string name="error_code_model_initialization_failed">Não foi possível inicializar o modelo. Tente novamente ou reinstale a aplicação.</string>
     <string name="error_code_image_decode_failed">Não foi possível ler a imagem selecionada. Escolha-a novamente.</string>
     <string name="error_code_unsupported_task">Esta tarefa não é suportada.</string>
     <string name="error_code_inference_failed">O modelo não conseguiu ser executado. Tente novamente.</string>
+    <string name="error_out_of_memory">Memória insuficiente para processar esta imagem. Tente uma imagem menor.</string>
     <string name="error_asset_integrity_failed">A verificação de integridade dos recursos do modelo falhou</string>
     <string name="error_asset_install_failed">Não foi possível instalar o ficheiro do modelo</string>
-    <string name="error_asset_install_incomplete">Os recursos do modelo estão incompletos: %1$s</string>
+    <string name="error_asset_install_incomplete">Os recursos do modelo estão incompletos. Reinstale o aplicativo.</string>
     <string name="error_model_file_missing">O ficheiro do modelo não está instalado: %1$s</string>
-    <string name="error_model_load_failed">Não foi possível carregar o modelo: %1$s</string>
+    <string name="error_model_load_failed">Não foi possível carregar o modelo. Tente novamente ou reinstale o aplicativo.</string>
     <string name="error_model_input_failed">Não foi possível escrever a entrada do modelo</string>
     <string name="error_model_output_missing">O modelo não devolveu saída em vírgula flutuante</string>
     <string name="error_object_output_contract">A saída do modelo não cumpre o contrato de deteção: %1$s</string>

@@ -77,7 +77,7 @@ bash scripts/fetch_paddle_assets.sh
 
 官方样例图片只安装到 `app/src/androidTest/assets/samples/`，供 Instrumentation smoke test 使用，不会进入发布 APK。OpenCV 与 OCR 方向分类模型不再下载，原因见 [`third_party/paddle-lite-v2.10-rc.md`](third_party/paddle-lite-v2.10-rc.md)。
 
-脚本完成时会生成清单，并验证该清单可校验当前生成的打包内容。任意时刻可在仓库根目录重新校验已打包的模型和 JNI 库：
+脚本完成时会生成清单，并验证该清单可校验当前生成的打包内容。任意时刻可在仓库根目录重新校验已打包的模型、JNI 库与 Paddle Lite Java 绑定 jar：
 
 ```bash
 shasum -a 256 -c third_party/paddle-assets.sha256
@@ -126,6 +126,8 @@ app/build/outputs/apk/debug/app-debug.apk
 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
+`app-release-unsigned.apk` 未配置签名，仅供本地验证；`release` 当前也未开启 R8 / 资源裁剪。发布前需要补 `signingConfig`（密钥从环境变量或未入库的 `keystore.properties` 读取），并为 `com.baidu.paddle.lite.**` 与 `NativeBridge` 添加 keep 规则。
+
 ### 真机 Instrumentation 测试
 
 连接 `arm64-v8a` 设备后执行：
@@ -146,6 +148,10 @@ Instrumentation 覆盖：
 - 界面路由：Photo Picker 取消后回到选图状态、OCR 语言选择器只列出已打包语言、Activity 重建后仍保留所选能力。
 
 这些 smoke test 证明打包模型可由实际 runtime 执行，但**不等同于准确性 Golden Sample 验证**。在将模型版本或预处理变更发布前，应在目标设备上校准并版本化以下标注：OCR 预期文本及阅读顺序、对象/人脸类别和数量、边界框 IoU 与置信度阈值，以及无结果负样本。
+
+### CI
+
+`.github/workflows/ci.yml` 在 push 到 `main` 与 pull request 时执行 `testDebugUnitTest`、`lintDebug` 与 `assembleDebug`，并在失败时上传 lint 报告。
 
 ### 安装到设备
 

@@ -32,7 +32,7 @@ class ImageDecoder(
                 decoder.allocator = AndroidImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.setTargetSize(targetSize.width, targetSize.height)
             }.toArgb8888()
-            DecodedImage(bitmap = bitmap, sourceSize = ImageSize(bitmap.width, bitmap.height))
+            DecodedImage(bitmap = bitmap)
         } catch (exception: VisionInferenceException) {
             throw exception
         } catch (exception: FileNotFoundException) {
@@ -51,15 +51,23 @@ class ImageDecoder(
     }
 
     private fun Bitmap.toArgb8888(): Bitmap {
-        return if (config == Bitmap.Config.ARGB_8888) {
-            this
-        } else {
+        if (config == Bitmap.Config.ARGB_8888) return this
+        // The source bitmap is decoded already; every failure path must release it before
+        // propagating, otherwise the native pixels wait for the GC.
+        val converted = try {
             copy(Bitmap.Config.ARGB_8888, false)
-                ?: throw VisionInferenceException(
-                    VisionErrorCode.IMAGE_DECODE_FAILED,
-                    UiText(R.string.error_image_convert_failed),
-                )
-        }.also { converted -> if (converted !== this) recycle() }
+        } catch (error: Throwable) {
+            recycle()
+            throw error
+        } ?: run {
+            recycle()
+            throw VisionInferenceException(
+                VisionErrorCode.IMAGE_DECODE_FAILED,
+                UiText(R.string.error_image_convert_failed),
+            )
+        }
+        recycle()
+        return converted
     }
 
     companion object {
@@ -100,9 +108,5 @@ internal fun calculateTargetSize(width: Int, height: Int, maxDimension: Int, max
     )
 }
 
-data class DecodedImage(
-    val bitmap: Bitmap,
-    val sourceSize: ImageSize,
-) {
-    val imageSize: ImageSize get() = ImageSize(bitmap.width, bitmap.height)
-}
+/** The decoded bitmap, already bounded and upright. Read its size from `bitmap.width/height`. */
+data class DecodedImage(val bitmap: Bitmap)

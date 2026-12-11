@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -20,12 +19,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.robinying.paddlevision.ImageSize
 import com.robinying.paddlevision.PixelBox
 import com.robinying.paddlevision.R
 import com.robinying.paddlevision.VisionInferenceResult
 import com.robinying.paddlevision.VisionTask
 import com.robinying.paddlevision.objectCategoryLabel
 import com.robinying.paddlevision.ui.theme.VisionTheme
+import java.util.Locale
 
 /** Identifies the overlay canvas in tests. */
 internal const val RESULT_OVERLAY_TEST_TAG = "result_overlay"
@@ -43,9 +44,18 @@ private data class OverlayEntry(val box: PixelBox, val label: String?)
  * Boxes are positioned through [fitImageBounds] and [mapBox], which mirror the `ContentScale.Fit`
  * layout the preview image uses. They only line up because [ImageWorkspace] renders the preview with
  * that same scale mode — changing one without the other silently misplaces every box.
+ *
+ * [displayedSize] is the size of the preview bitmap that is actually on screen, while box geometry is
+ * normalized against [VisionInferenceResult.imageSize], the inference bitmap the model measured.
+ * The two decodes round independently, so fitting the drawn image to its own size keeps the overlay
+ * aligned to within the rounding instead of assuming both decodes produced the same aspect.
  */
 @Composable
-internal fun ResultOverlay(result: VisionInferenceResult, modifier: Modifier = Modifier) {
+internal fun ResultOverlay(
+    result: VisionInferenceResult,
+    displayedSize: ImageSize,
+    modifier: Modifier = Modifier,
+) {
     val colors = VisionTheme.colors
     val accent = taskAccentColor(result.task)
     val context = LocalContext.current
@@ -79,8 +89,8 @@ internal fun ResultOverlay(result: VisionInferenceResult, modifier: Modifier = M
         val bounds = fitImageBounds(
             containerWidth = size.width,
             containerHeight = size.height,
-            imageWidth = result.imageSize.width,
-            imageHeight = result.imageSize.height,
+            imageWidth = displayedSize.width,
+            imageHeight = displayedSize.height,
         ) ?: return@Canvas
         entries.forEach { entry ->
             val rect = bounds.mapBox(entry.box, result.imageSize)
@@ -127,7 +137,7 @@ private fun VisionInferenceResult.overlayEntries(
     VisionTask.OCR -> textBlocks.map { OverlayEntry(it.boundingBox, label = null) }
     VisionTask.OBJECT -> detections.map { detection ->
         val categoryLabel = objectCategoryLabel(detection.categoryId, objectLabels) { unknownId ->
-            String.format(unknownCategoryFormat, unknownId)
+            String.format(Locale.getDefault(), unknownCategoryFormat, unknownId)
         }
         OverlayEntry(detection.boundingBox, "$categoryLabel ${confidencePercent(detection.confidence)}")
     }

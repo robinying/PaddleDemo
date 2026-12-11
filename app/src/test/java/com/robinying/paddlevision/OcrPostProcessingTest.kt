@@ -255,6 +255,27 @@ class OcrPostProcessingTest {
         }
     }
 
+    /**
+     * Map sides come from the model output shape. Two large sides overflow an Int product, and the
+     * visitor arrays are sized from that product, so without an explicit side bound this used to
+     * fail with a NegativeArraySizeException (or an OOM that bypasses every catch) instead of the
+     * localized "invalid detection output" error.
+     */
+    @Test
+    fun ocrRegionExtractionRejectsAMapSideBeyondTheSupportedLimit() {
+        try {
+            extractOcrRegions(
+                values = FloatArray(4),
+                mapWidth = Int.MAX_VALUE / 2 + 1,
+                mapHeight = 2,
+                sourceSize = ImageSize(10, 10),
+            )
+            fail("Expected an oversized detection map side to be rejected")
+        } catch (exception: VisionInferenceException) {
+            assertEquals(UiText(R.string.error_ocr_detection_output_invalid), exception.text)
+        }
+    }
+
     @Test
     fun ocrRegionExtractionRejectsANegativeRegionLimit() {
         try {

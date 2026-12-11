@@ -67,9 +67,8 @@ class VisionUiReducerTest {
 
     /**
      * Cancelling a re-pick keeps the image the user had already staged: they declined to replace
-     * it, not to drop it. Only the state that drives the run button is pinned here — the message is
-     * still [R.string.message_no_image_selected] while the workspace shows the previous image, so
-     * asserting it would freeze a wording wart rather than a contract.
+     * it, not to drop it. The message follows that state — claiming nothing is selected while the
+     * workspace still shows the staged image would contradict what the user sees.
      */
     @Test
     fun cancellingARepickKeepsThePreviouslyStagedImage() {
@@ -84,6 +83,11 @@ class VisionUiReducerTest {
         assertFalse(result.isRunning)
         assertEquals("content://staged", result.imageUri)
         assertTrue("The previously staged image stays runnable", result.canRun)
+        assertEquals(
+            "Cancelling a re-pick must not claim that no image is selected",
+            UiText(R.string.message_image_selected),
+            result.message,
+        )
     }
 
     @Test

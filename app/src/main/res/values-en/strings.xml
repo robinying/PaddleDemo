@@ -67,17 +67,17 @@
         <item quantity="other">%1$d faces in %2$d ms</item>
     </plurals>
 
-    <string name="error_unknown">unknown error</string>
     <string name="error_code_asset_missing">Model assets are missing. Reinstall the app.</string>
     <string name="error_code_model_initialization_failed">The model could not be initialized. Retry or reinstall the app.</string>
     <string name="error_code_image_decode_failed">The selected image could not be read. Choose it again.</string>
     <string name="error_code_unsupported_task">This task is not supported.</string>
     <string name="error_code_inference_failed">The model failed to run. Try again.</string>
+    <string name="error_out_of_memory">Not enough memory to process this image. Try a smaller image.</string>
     <string name="error_asset_integrity_failed">Model asset integrity check failed</string>
     <string name="error_asset_install_failed">The model file could not be installed</string>
-    <string name="error_asset_install_incomplete">Model assets are incomplete: %1$s</string>
+    <string name="error_asset_install_incomplete">Model assets are incomplete. Reinstall the app.</string>
     <string name="error_model_file_missing">Model file is not installed: %1$s</string>
-    <string name="error_model_load_failed">The model failed to load: %1$s</string>
+    <string name="error_model_load_failed">The model failed to load. Retry or reinstall the app.</string>
     <string name="error_model_input_failed">The model input could not be written</string>
     <string name="error_model_output_missing">The model returned no float output</string>
     <string name="error_object_output_contract">Model output does not match the detection contract: %1$s</string>

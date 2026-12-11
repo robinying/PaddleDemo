@@ -70,17 +70,17 @@
         <item quantity="many">%1$d volti in %2$d ms</item>
     </plurals>
 
-    <string name="error_unknown">errore sconosciuto</string>
     <string name="error_code_asset_missing">Risorse del modello mancanti. Reinstalla l’app.</string>
     <string name="error_code_model_initialization_failed">Impossibile inizializzare il modello. Riprova o reinstalla l’app.</string>
     <string name="error_code_image_decode_failed">Impossibile leggere l’immagine selezionata. Sceglila di nuovo.</string>
     <string name="error_code_unsupported_task">Questa attività non è supportata.</string>
     <string name="error_code_inference_failed">Impossibile eseguire il modello. Riprova.</string>
+    <string name="error_out_of_memory">Memoria insufficiente per elaborare questa immagine. Prova con un’immagine più piccola.</string>
     <string name="error_asset_integrity_failed">Verifica di integrità delle risorse del modello non riuscita</string>
     <string name="error_asset_install_failed">Impossibile installare il file del modello</string>
-    <string name="error_asset_install_incomplete">Risorse del modello incomplete: %1$s</string>
+    <string name="error_asset_install_incomplete">Risorse del modello incomplete. Reinstalla l’app.</string>
     <string name="error_model_file_missing">Il file del modello non è installato: %1$s</string>
-    <string name="error_model_load_failed">Impossibile caricare il modello: %1$s</string>
+    <string name="error_model_load_failed">Impossibile caricare il modello. Riprova o reinstalla l’app.</string>
     <string name="error_model_input_failed">Impossibile scrivere l’input del modello</string>
     <string name="error_model_output_missing">Il modello non ha restituito output in virgola mobile</string>
     <string name="error_object_output_contract">L’output del modello non rispetta il contratto di rilevamento: %1$s</string>

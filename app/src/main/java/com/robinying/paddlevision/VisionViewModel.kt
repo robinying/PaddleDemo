@@ -1,6 +1,7 @@
 package com.robinying.paddlevision
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -63,12 +64,25 @@ class VisionViewModel(
                     mutableUiState.value = VisionUiReducer.runSucceeded(mutableUiState.value, result)
                 }
             } catch (exception: VisionInferenceException) {
+                Log.w(TAG, "inference failed: ${exception.code}", exception)
                 if (isActiveRequest(requestId)) {
                     mutableUiState.value = VisionUiReducer.runFailed(mutableUiState.value, exception.text)
                 }
             } catch (exception: CancellationException) {
                 throw exception
+            } catch (error: OutOfMemoryError) {
+                // Decoding plus the NCHW/scratch arrays is the only large allocation in the app.
+                // OOM is an Error, so without this branch it would kill the process instead of
+                // reporting a localized failure; the failed allocation itself retained nothing.
+                Log.e(TAG, "inference ran out of memory", error)
+                if (isActiveRequest(requestId)) {
+                    mutableUiState.value = VisionUiReducer.runFailed(
+                        mutableUiState.value,
+                        UiText(R.string.error_out_of_memory),
+                    )
+                }
             } catch (exception: Exception) {
+                Log.w(TAG, "inference failed", exception)
                 if (isActiveRequest(requestId)) {
                     mutableUiState.value = VisionUiReducer.runFailed(
                         mutableUiState.value,
@@ -99,6 +113,8 @@ class VisionViewModel(
     }
 
     companion object {
+        private const val TAG = "VisionViewModel"
+
         /**
          * Wires the ViewModel onto the process-scoped runtime, so a replacement Activity queues
          * behind an inference this one could not cancel instead of racing it with its own gate.

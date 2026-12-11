@@ -1,5 +1,6 @@
 package com.robinying.paddlevision.ui
 
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,14 +40,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.robinying.paddlevision.ImageDecoder
+import com.robinying.paddlevision.ImageSize
 import com.robinying.paddlevision.R
 import com.robinying.paddlevision.UiText
 import com.robinying.paddlevision.VisionInferenceException
 import com.robinying.paddlevision.VisionTask
 import com.robinying.paddlevision.VisionUiState
 import com.robinying.paddlevision.ui.theme.VisionTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private const val TAG = "ImageWorkspace"
 
 /** Accent colour that identifies the currently selected capability. */
 @Composable
@@ -78,11 +83,20 @@ internal fun ImageWorkspace(state: VisionUiState) {
             contentAlignment = Alignment.Center,
         ) {
             val imageUri = state.imageUri
+            // Size of the bitmap actually drawn by ImagePreview. The overlay fits its geometry to
+            // that bitmap rather than to the inference bitmap, whose independent rounding can
+            // differ by a pixel.
+            var displayedSize by remember(imageUri) { mutableStateOf<ImageSize?>(null) }
             // Decode the preview once and keep it mounted across the idle/running switch: the two
             // states used to call ImagePreview from different composition branches, which disposed
             // the decoded bitmap and decoded the same image again at every run start and finish.
             if (imageUri != null) {
-                ImagePreview(imageUri = imageUri, task = state.selectedTask, dimmed = state.isRunning)
+                ImagePreview(
+                    imageUri = imageUri,
+                    task = state.selectedTask,
+                    dimmed = state.isRunning,
+                    onSizeAvailable = { displayedSize = it },
+                )
             }
             when {
                 imageUri == null -> EmptyWorkspace(state.selectedTask)
@@ -91,7 +105,11 @@ internal fun ImageWorkspace(state: VisionUiState) {
             }
             val result = state.result
             if (result != null && imageUri != null && !state.isRunning) {
-                ResultOverlay(result = result, modifier = Modifier.fillMaxSize())
+                ResultOverlay(
+                    result = result,
+                    displayedSize = displayedSize ?: result.imageSize,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
             ViewfinderCorners(taskColor)
         }
@@ -176,18 +194,29 @@ private fun BoxScope.RunningWorkspace(task: VisionTask) {
  * detections in the cropped region could never be drawn while the result panel kept counting them.
  */
 @Composable
-private fun ImagePreview(imageUri: String, task: VisionTask, dimmed: Boolean = false) {
+private fun ImagePreview(
+    imageUri: String,
+    task: VisionTask,
+    dimmed: Boolean = false,
+    onSizeAvailable: (ImageSize) -> Unit = {},
+) {
     val colors = VisionTheme.colors
     val context = LocalContext.current
     var previewFailure by remember(imageUri) { mutableStateOf<UiText?>(null) }
     val preview by produceState<ImageBitmap?>(initialValue = null, imageUri) {
         value = withContext(Dispatchers.IO) {
             try {
-                ImageDecoder.decodePreview(context, imageUri.toUri()).asImageBitmap()
+                val decoded = ImageDecoder.decodePreview(context, imageUri.toUri())
+                onSizeAvailable(ImageSize(decoded.width, decoded.height))
+                decoded.asImageBitmap()
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: VisionInferenceException) {
+                Log.w(TAG, "preview decode failed: ${exception.code}", exception)
                 previewFailure = exception.text
                 null
             } catch (exception: Exception) {
+                Log.w(TAG, "preview decode failed", exception)
                 previewFailure = UiText(R.string.error_image_undecodable)
                 null
             }
